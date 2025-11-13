@@ -1,29 +1,39 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
-  apiVersion: '2024-12-18.acacia'
-})
-
 export async function POST(req: NextRequest) {
   try {
+    // Inicializar Stripe apenas quando a rota for chamada (não durante o build)
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY
+
+    if (!stripeSecretKey) {
+      return NextResponse.json(
+        { error: 'Stripe não configurado. Configure a variável STRIPE_SECRET_KEY.' },
+        { status: 500 }
+      )
+    }
+
+    const stripe = new Stripe(stripeSecretKey, {
+      apiVersion: '2024-12-18.acacia'
+    })
+
     const { plan, email, name } = await req.json()
 
     // Definir preços e produtos baseados no plano
     const planDetails = {
       mensal: {
-        price: 3990, // R$ 39,90 em centavos
+        price: 190, // R$ 1,90 em centavos
         name: 'FitAI - Plano Mensal',
         interval: 'month' as const
       },
       trimestral: {
-        price: 6990, // R$ 69,90 em centavos
+        price: 5990, // R$ 59,90 em centavos
         name: 'FitAI - Plano Trimestral (3 meses)',
         interval: 'month' as const,
         interval_count: 3
       },
       anual: {
-        price: 21990, // R$ 219,90 em centavos
+        price: 20990, // R$ 209,90 em centavos
         name: 'FitAI - Plano Anual',
         interval: 'year' as const
       }
